@@ -26,9 +26,12 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
         $this->template->backlink = $this->getParameter('backlink');
     }
 
-    public function handleChangeRole(?int $roleId= null): void
+    public function handleChangeRole(?int $roleId = null): void
     {
-        $this->userService->updateSkautISRole($roleId);
+        if ($roleId !== null) {
+            $this->userService->updateSkautISRole($roleId);
+        }
+
         $this->redirect('this');
     }
 
