@@ -1,24 +1,31 @@
-version: '2'
+name: ws-skautis-dev
 
 services:
-    app:
-        container_name: wsskautis.app
-        image: fmasa/lebeda:7.4
-        volumes:
-            - www:/var/www
-            - .:/var/www/html
-            - /var/www/html/nette-temp
-        ports:
-            - 80:80
-        environment:
-            DEVELOPMENT_MACHINE: 'true'
-        networks:
-            main:
-                aliases:
-                    - wsskautis.loc
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:8091:80"
+    volumes:
+      - ./:/var/www/html
+      - vendor:/var/www/html/vendor
+      - temp:/var/www/html/temp-nette
+      - logs:/var/www/html/log-nette
+    environment:
+      DEVELOPMENT_MACHINE: "true"
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./docker/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./docker/certs:/etc/caddy/certs:ro
+    depends_on:
+      - app
 
 volumes:
-    www:
-
-networks:
-    main:
+  vendor:
+  temp:
+  logs:
