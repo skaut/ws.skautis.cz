@@ -5,11 +5,9 @@ on:
     branches:
       - master
       - verca/setup-ci-cd
-
   pull_request:
     branches:
       - master
-
   workflow_dispatch:
 
 permissions:
@@ -37,21 +35,38 @@ jobs:
       - name: Check PHP version
         run: docker compose run --rm --no-deps -T app php -v
 
+      - name: Check Git repository access inside container
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app git rev-parse --show-toplevel
+
       - name: Validate Composer configuration
         run: |
-          docker compose run --rm --no-deps -T app \
-            composer validate --no-check-publish
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer validate --no-check-publish
 
       - name: Install Composer dependencies
         id: dependencies
         run: |
-          docker compose run --rm --no-deps -T app \
-            composer install --no-interaction --prefer-dist --no-progress
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer install --no-interaction --prefer-dist --no-progress
 
       - name: Check platform requirements
         run: |
-          docker compose run --rm --no-deps -T app \
-            composer check-platform-reqs
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer check-platform-reqs
 
       - name: Check PHP syntax
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -68,11 +83,17 @@ jobs:
       - name: Audit production dependencies
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          docker compose run --rm --no-deps -T app \
-            composer audit --locked --no-dev
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer audit --locked --no-dev
 
       - name: Audit all dependencies
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          docker compose run --rm --no-deps -T app \
-            composer audit --locked
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer audit --locked
