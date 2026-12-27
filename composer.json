@@ -27,8 +27,7 @@
     "nette/utils": "^4.1",
     "skaut/skautis-nette": "^3.1",
     "skaut/skautis": "^3.1",
-    "nextras/mail-panel": "^2.7",
-    "dibi/dibi": "^3.2.4"
+    "nextras/mail-panel": "^2.7"
   },
   "minimum-stability": "RC",
   "prefer-stable": true,

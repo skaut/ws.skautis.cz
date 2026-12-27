@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: PHP 8.6 checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build application image
+        id: build
+        run: docker compose build --pull app
+
+      - name: Check PHP version
+        run: docker compose run --rm --no-deps -T app php -v
+
+      - name: Check Git repository access inside container
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app git rev-parse --show-toplevel
+
+      - name: Validate Composer configuration
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer validate --no-check-publish
+
+      - name: Install Composer dependencies
+        id: dependencies
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check platform requirements
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer check-platform-reqs
+
+      - name: Check PHP syntax
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          docker compose run --rm --no-deps -T app \
+            sh -c 'find app www -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l'
+
+      - name: Check coding standard
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          docker compose run --rm --no-deps -T app \
+            vendor/bin/phpcs app --standard=ruleset.xml --parallel=2 --no-cache
+
+      - name: Audit production dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer audit --locked --no-dev
+
+      - name: Audit all dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          docker compose run --rm --no-deps -T \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/var/www/html \
+            app composer audit --locked
