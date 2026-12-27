@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-      - verca/setup-ci-cd
   pull_request:
     branches:
       - master
