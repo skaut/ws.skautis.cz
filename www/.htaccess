@@ -14,6 +14,10 @@ Options -Indexes
     RewriteCond %{HTTPS} off
     RewriteRule ^(.*)$ https://ws.skautis.cz%{REQUEST_URI} [L,R=301]
 
+    # staging HTTP -> HTTPS
+    RewriteCond %{HTTP_HOST} ^ws-staging\.skauting\.cz$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^(.*)$ https://ws-staging.skauting.cz%{REQUEST_URI} [L,R=302]
 
 	# front controller
 	RewriteCond %{REQUEST_FILENAME} !-f
